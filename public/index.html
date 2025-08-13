@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Robot</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px; }
+    h1 { margin: 0 0 12px; font-size: 22px; }
+    .chat { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 16px; height: 70vh; overflow: auto; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    .input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #374151; background: #0b1220; color: #e5e7eb; }
+    .btn { padding: 12px 16px; border-radius: 10px; border: 1px solid #374151; background: #0b1220; color: #e5e7eb; cursor: pointer; }
+    .bubble { padding: 10px 12px; border-radius: 10px; margin: 8px 0; max-width: 80%; line-height: 1.3; white-space: pre-wrap; }
+    .user { background: #1f2937; margin-left: auto; }
+    .bot { background: #0b1220; border: 1px solid #1f2937; }
+    .muted { opacity: .7; font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🤖 AI Robot</h1>
+    <div id="chat" class="chat"></div>
+    <div class="row">
+      <input id="input" class="input" placeholder="Ask me anything…" />
+      <button id="send" class="btn">Send</button>
+    </div>
+    <div class="muted">Your message is sent to <code>/api/chat</code> (no API key in the browser).</div>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('input');
+    const send = document.getElementById('send');
+    let previousResponseId = null;
+
+    function add(role, text) {
+      const div = document.createElement('div');
+      div.className = 'bubble ' + (role === 'user' ? 'user' : 'bot');
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function go() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      add('user', text);
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ userText: text, previousResponseId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        previousResponseId = data.responseId || null;
+        add('bot', data.text);
+      } catch (e) {
+        add('bot', '⚠️ ' + (e.message || 'Request failed'));
+      }
+    }
+
+    send.onclick = go;
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') go();
+    });
+  </script>
+</body>
+</html>
